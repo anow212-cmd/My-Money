@@ -12,6 +12,16 @@ workflows:
           flutter pub add intl:^0.20.3
           flutter create --platforms=android --project-name my_money .
           sed -i 's/android:label="[^"]*"/android:label="My Money"/g' android/app/src/main/AndroidManifest.xml
+          
+          # تفعيل coreLibraryDesugaring لمكتبة الإشعارات
+          if [ -f "android/app/build.gradle.kts" ]; then
+            sed -i 's/compileOptions {/compileOptions {\n        isCoreLibraryDesugaringEnabled = true/g' android/app/build.gradle.kts
+            printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> android/app/build.gradle.kts
+          elif [ -f "android/app/build.gradle" ]; then
+            sed -i 's/compileOptions {/compileOptions {\n        coreLibraryDesugaringEnabled true/g' android/app/build.gradle
+            printf '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n' >> android/app/build.gradle
+          fi
+
           if [ -f "icon.png" ]; then
             flutter pub add --dev flutter_launcher_icons
             printf "flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: \"icon.png\"\n" > flutter_launcher_icons.yaml
