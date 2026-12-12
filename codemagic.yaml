@@ -11,16 +11,34 @@ workflows:
           cd "$PROJECT_DIR"
           flutter pub add intl:^0.20.3
           flutter create --platforms=android --project-name my_money .
-          sed -i 's/android:label="[^"]*"/android:label="My Money"/g' android/app/src/main/AndroidManifest.xml
           
-          # تفعيل coreLibraryDesugaring لمكتبة الإشعارات
-          if [ -f "android/app/build.gradle.kts" ]; then
-            sed -i 's/compileOptions {/compileOptions {\n        isCoreLibraryDesugaringEnabled = true/g' android/app/build.gradle.kts
-            printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> android/app/build.gradle.kts
-          elif [ -f "android/app/build.gradle" ]; then
-            sed -i 's/compileOptions {/compileOptions {\n        coreLibraryDesugaringEnabled true/g' android/app/build.gradle
-            printf '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n' >> android/app/build.gradle
-          fi
+          # تعديل الاسم وتفعيل Desugaring باستخدام بايثون لضمان التوافق مع macOS
+          python3 -c '
+          import re
+          with open("android/app/src/main/AndroidManifest.xml", "r") as f:
+              c = f.read()
+          c = re.sub(r"android:label=\"[^\"]*\"", "android:label=\"My Money\"", c)
+          with open("android/app/src/main/AndroidManifest.xml", "w") as f:
+              f.write(c)
+          '
+
+          python3 -c '
+          import os
+          if os.path.exists("android/app/build.gradle.kts"):
+              with open("android/app/build.gradle.kts", "r") as f:
+                  c = f.read()
+              c = c.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true")
+              c += "\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n}\n"
+              with open("android/app/build.gradle.kts", "w") as f:
+                  f.write(c)
+          elif os.path.exists("android/app/build.gradle"):
+              with open("android/app/build.gradle", "r") as f:
+                  c = f.read()
+              c = c.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true")
+              c += "\ndependencies {\n    coreLibraryDesugaring \"com.android.tools:desugar_jdk_libs:2.1.4\"\n}\n"
+              with open("android/app/build.gradle", "w") as f:
+                  f.write(c)
+          '
 
           if [ -f "icon.png" ]; then
             flutter pub add --dev flutter_launcher_icons
