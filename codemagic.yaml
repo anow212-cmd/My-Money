@@ -9,6 +9,7 @@ workflows:
         script: |
           PROJECT_DIR=$(dirname $(find . -name "pubspec.yaml" | head -n 1))
           cd "$PROJECT_DIR"
+          flutter pub add intl:^0.20.3
           flutter create --platforms=android --project-name my_money .
           sed -i 's/android:label="[^"]*"/android:label="My Money"/g' android/app/src/main/AndroidManifest.xml
           if [ -f "icon.png" ]; then
