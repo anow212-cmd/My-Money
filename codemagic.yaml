@@ -5,18 +5,23 @@ workflows:
     environment:
       flutter: stable
     scripts:
-      - name: Create Android platform files if missing
-        script: flutter create --platforms=android .
-      - name: Set App Name to My Money
-        script: sed -i 's/android:label="[^"]*"/android:label="My Money"/g' android/app/src/main/AndroidManifest.xml
-      - name: Generate App Icons
+      - name: Create Android platform files and build
         script: |
-          flutter pub add --dev flutter_launcher_icons
-          printf "flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: \"icon.png\"\n" > flutter_launcher_icons.yaml
-          dart run flutter_launcher_icons
-      - name: Get Flutter packages
-        script: flutter pub get
-      - name: Build APK
-        script: flutter build apk --release
+          PROJECT_DIR=$(dirname $(find . -name "pubspec.yaml" | head -n 1))
+          cd "$PROJECT_DIR"
+          flutter create --platforms=android --project-name my_money .
+          sed -i 's/android:label="[^"]*"/android:label="My Money"/g' android/app/src/main/AndroidManifest.xml
+          if [ -f "icon.png" ]; then
+            flutter pub add --dev flutter_launcher_icons
+            printf "flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: \"icon.png\"\n" > flutter_launcher_icons.yaml
+            dart run flutter_launcher_icons
+          elif [ -f "../icon.png" ]; then
+            cp ../icon.png icon.png
+            flutter pub add --dev flutter_launcher_icons
+            printf "flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: \"icon.png\"\n" > flutter_launcher_icons.yaml
+            dart run flutter_launcher_icons
+          fi
+          flutter pub get
+          flutter build apk --release
     artifacts:
-      - build/app/outputs/flutter-apk/*.apk
+      - "**/build/app/outputs/flutter-apk/*.apk"
